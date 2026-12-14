@@ -7,7 +7,6 @@
     --survol: #f3ebfc;
     --carte: rgba(255, 255, 255, 0.82);
     --erreur: #b3261e;
-    color-scheme: only light;
 }
 
 * { box-sizing: border-box; }
@@ -145,7 +144,10 @@ input:focus {
     font-size: 52px;
     font-weight: 800;
     line-height: 1.1;
-    color: var(--accent);
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
 .resultat .distances {
