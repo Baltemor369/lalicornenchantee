@@ -1,26 +1,25 @@
 "use strict";
 
-const VERSION = "3.0.0";
-const DATE = "19/10/2026";
+const VERSION = "3.1.0";
+const DATE = "14/12/2026";
 
 // Foyers de référence (coordonnées OpenStreetMap, identiques à la version Streamlit)
 const FOYERS = {
-    flavigny: { nom: "Flavigny", lat: 49.0868385, lon: 5.9621080 },
+    avillers: { nom: "Avillers-Sainte-Croix", lat: 49.0318305, lon: 5.7001575 },
     hablainville: { nom: "Hablainville", lat: 48.5180357, lon: 6.7284065 },
 };
 
-const BASE_PRICE = 70;
-const OUT_PRICE = 100;
-const LUXEMBOURG_PRICE = 90;
+const OUT_PRICE = 110;
+const LUXEMBOURG_PRICE = 100;
 
-// Paliers : distance max à Flavigny, et distance max à Hablainville (null = pas de condition)
+// Paliers : distance max au départ (Avillers-Sainte-Croix), et distance max à Hablainville (null = pas de condition)
 const PALIERS = [
-    { maxFlavigny: 25, maxHablainville: null, prix: BASE_PRICE },
-    { maxFlavigny: 50, maxHablainville: null, prix: BASE_PRICE + 5 * 1 },
-    { maxFlavigny: 75, maxHablainville: null, prix: BASE_PRICE + 5 * 2 },
-    { maxFlavigny: 108, maxHablainville: 100, prix: BASE_PRICE + 5 * 3 },
-    { maxFlavigny: 145, maxHablainville: 100, prix: BASE_PRICE + 5 * 4 },
-    { maxFlavigny: 170, maxHablainville: 100, prix: BASE_PRICE + 5 * 5 },
+    { maxDepart: 25,  maxHablainville: null, prix: 80 },
+    { maxDepart: 50,  maxHablainville: null, prix: 80 },
+    { maxDepart: 75,  maxHablainville: null, prix: 85 },
+    { maxDepart: 108, maxHablainville: 100,  prix: 90 },
+    { maxDepart: 145, maxHablainville: 100,  prix: 95 },
+    { maxDepart: 170, maxHablainville: 100,  prix: 100 },
 ];
 
 // Distance géodésique sur l'ellipsoïde WGS84 (formule de Vincenty), en km.
@@ -62,17 +61,17 @@ function distanceKm(lat1, lon1, lat2, lon2) {
 }
 
 function calculerTarif(lat, lon, estLuxembourgVille = false) {
-    const dFlavigny = distanceKm(lat, lon, FOYERS.flavigny.lat, FOYERS.flavigny.lon);
+    const dDepart = distanceKm(lat, lon, FOYERS.avillers.lat, FOYERS.avillers.lon);
     const dHablainville = distanceKm(lat, lon, FOYERS.hablainville.lat, FOYERS.hablainville.lon);
     let prix = OUT_PRICE;
     if (estLuxembourgVille) {
         prix = LUXEMBOURG_PRICE;
     } else {
         const palier = PALIERS.find(p =>
-            dFlavigny <= p.maxFlavigny && (p.maxHablainville === null || dHablainville <= p.maxHablainville));
+            dDepart <= p.maxDepart && (p.maxHablainville === null || dHablainville <= p.maxHablainville));
         if (palier) prix = palier.prix;
     }
-    return { prix, dFlavigny, dHablainville };
+    return { prix, dDepart, dHablainville };
 }
 
 if (typeof module !== "undefined") {
@@ -246,14 +245,14 @@ if (typeof document !== "undefined") {
         resultat.textContent = message;
     }
 
-    function afficherResultat(lieu, { prix, dFlavigny, dHablainville }) {
+    function afficherResultat(lieu, { prix, dDepart, dHablainville }) {
         const km = d => d.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
         resultat.hidden = false;
         resultat.className = "resultat";
         resultat.innerHTML = `
             <p class="lieu"></p>
             <p class="prix">${prix}&nbsp;€</p>
-            <p class="distances">${km(dFlavigny)} km de ${FOYERS.flavigny.nom} · ${km(dHablainville)} km d'${FOYERS.hablainville.nom}</p>`;
+            <p class="distances">${km(dDepart)} km d'Avillers-Sainte-Croix · ${km(dHablainville)} km d'${FOYERS.hablainville.nom}</p>`;
         resultat.querySelector(".lieu").textContent = lieu;
     }
 
@@ -263,9 +262,9 @@ if (typeof document !== "undefined") {
         for (const p of PALIERS) {
             const tr = document.createElement("tr");
             const cond = p.maxHablainville ? ` et ≤ ${p.maxHablainville} km d'Hablainville` : "";
-            tr.innerHTML = `<td>${min}–${p.maxFlavigny} km de Flavigny${cond}</td><td>${p.prix} €</td>`;
+            tr.innerHTML = `<td>${min}–${p.maxDepart} km d'Avillers-Sainte-Croix${cond}</td><td>${p.prix} €</td>`;
             tbody.appendChild(tr);
-            min = p.maxFlavigny;
+            min = p.maxDepart;
         }
         tbody.insertAdjacentHTML("beforeend",
             `<tr><td>Luxembourg (ville)</td><td>${LUXEMBOURG_PRICE} €</td></tr>
