@@ -1,30 +1,78 @@
 "use strict";
 
-const VERSION = "3.0.0";
-const DATE = "19/10/2026";
+const VERSION = "3.2.0";
+const DATE = "16/12/2026";
 
-// Foyers de référence (coordonnées OpenStreetMap, identiques à la version Streamlit)
-const FOYERS = {
-    flavigny: { nom: "Flavigny", lat: 49.0868385, lon: 5.9621080 },
-    hablainville: { nom: "Hablainville", lat: 48.5180357, lon: 6.7284065 },
+// ---------------------------------------------------------------------------
+// Jeux de tarifs 2026 et 2027
+// ---------------------------------------------------------------------------
+
+const TARIFS_2026 = {
+    foyer: { nom: "Flavigny", lat: 49.0868385, lon: 5.9621080 },
+    paliers: [
+        { max: 25,  maxHablainville: null, prix: 70 },
+        { max: 50,  maxHablainville: null, prix: 75 },
+        { max: 75,  maxHablainville: null, prix: 80 },
+        { max: 108, maxHablainville: 100,  prix: 85 },
+        { max: 145, maxHablainville: 100,  prix: 90 },
+        { max: 170, maxHablainville: 100,  prix: 95 },
+    ],
+    outPrice: 100,
+    luxPrice: 90,
 };
 
-const BASE_PRICE = 70;
-const OUT_PRICE = 100;
-const LUXEMBOURG_PRICE = 90;
+const TARIFS_2027 = {
+    foyer: { nom: "Avillers-Sainte-Croix", lat: 49.0318305, lon: 5.7001575 },
+    paliers: [
+        { max: 25,  maxHablainville: null, prix: 80 },
+        { max: 50,  maxHablainville: null, prix: 80 },
+        { max: 75,  maxHablainville: null, prix: 85 },
+        { max: 108, maxHablainville: 100,  prix: 90 },
+        { max: 145, maxHablainville: 100,  prix: 95 },
+        { max: 170, maxHablainville: 100,  prix: 100 },
+    ],
+    outPrice: 110,
+    luxPrice: 100,
+};
 
-// Paliers : distance max à Flavigny, et distance max à Hablainville (null = pas de condition)
-const PALIERS = [
-    { maxFlavigny: 25, maxHablainville: null, prix: BASE_PRICE },
-    { maxFlavigny: 50, maxHablainville: null, prix: BASE_PRICE + 5 * 1 },
-    { maxFlavigny: 75, maxHablainville: null, prix: BASE_PRICE + 5 * 2 },
-    { maxFlavigny: 108, maxHablainville: 100, prix: BASE_PRICE + 5 * 3 },
-    { maxFlavigny: 145, maxHablainville: 100, prix: BASE_PRICE + 5 * 4 },
-    { maxFlavigny: 170, maxHablainville: 100, prix: BASE_PRICE + 5 * 5 },
-];
+const FOYER_HABLAINVILLE = { nom: "Hablainville", lat: 48.5180357, lon: 6.7284065 };
 
-// Distance géodésique sur l'ellipsoïde WGS84 (formule de Vincenty), en km.
-// Même résultat que geopy.distance.geodesic au mètre près.
+// Bascule au 01/01/2027 00:00 heure de Paris = 2026-12-31T23:00:00Z
+const BASCULE_UTC = Date.UTC(2026, 11, 31, 23, 0, 0);
+
+/**
+ * Renvoie le jeu de tarifs (2026 ou 2027) selon la date fournie.
+ * Fonction pure, testable hors navigateur.
+ * @param {Date} date
+ * @returns {typeof TARIFS_2026}
+ */
+function choisirTarifs(date) {
+    return date.getTime() >= BASCULE_UTC ? TARIFS_2027 : TARIFS_2026;
+}
+
+// ---------------------------------------------------------------------------
+// Forçage de date pour tests navigateur (localhost uniquement)
+// ---------------------------------------------------------------------------
+
+function dateEffective() {
+    if (typeof window !== "undefined") {
+        const allowedHosts = ["localhost", "127.0.0.1", "192.168.1.24"];
+        if (allowedHosts.includes(window.location.hostname)) {
+            const params = new URLSearchParams(window.location.search);
+            const d = params.get("date");
+            if (d) {
+                const forced = new Date(d + "T00:00:00Z");
+                if (!isNaN(forced)) return forced;
+            }
+        }
+    }
+    return new Date();
+}
+
+// ---------------------------------------------------------------------------
+// Calcul de distance (Vincenty WGS84)
+// ---------------------------------------------------------------------------
+
 function distanceKm(lat1, lon1, lat2, lon2) {
     const a = 6378137.0;
     const f = 1 / 298.257223563;
@@ -61,22 +109,30 @@ function distanceKm(lat1, lon1, lat2, lon2) {
     return (b * A * (sigma - deltaSigma)) / 1000;
 }
 
-function calculerTarif(lat, lon, estLuxembourgVille = false) {
-    const dFlavigny = distanceKm(lat, lon, FOYERS.flavigny.lat, FOYERS.flavigny.lon);
-    const dHablainville = distanceKm(lat, lon, FOYERS.hablainville.lat, FOYERS.hablainville.lon);
-    let prix = OUT_PRICE;
+/**
+ * Calcule le tarif pour des coordonnées, en utilisant le jeu fourni.
+ * @param {number} lat
+ * @param {number} lon
+ * @param {boolean} estLuxembourgVille
+ * @param {typeof TARIFS_2026} tarifs - jeu de tarifs à utiliser
+ */
+function calculerTarif(lat, lon, estLuxembourgVille = false, tarifs = null) {
+    if (!tarifs) tarifs = choisirTarifs(dateEffective());
+    const dDepart = distanceKm(lat, lon, tarifs.foyer.lat, tarifs.foyer.lon);
+    const dHablainville = distanceKm(lat, lon, FOYER_HABLAINVILLE.lat, FOYER_HABLAINVILLE.lon);
+    let prix = tarifs.outPrice;
     if (estLuxembourgVille) {
-        prix = LUXEMBOURG_PRICE;
+        prix = tarifs.luxPrice;
     } else {
-        const palier = PALIERS.find(p =>
-            dFlavigny <= p.maxFlavigny && (p.maxHablainville === null || dHablainville <= p.maxHablainville));
+        const palier = tarifs.paliers.find(p =>
+            dDepart <= p.max && (p.maxHablainville === null || dHablainville <= p.maxHablainville));
         if (palier) prix = palier.prix;
     }
-    return { prix, dFlavigny, dHablainville };
+    return { prix, dDepart, dHablainville, foyer: tarifs.foyer };
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { distanceKm, calculerTarif, FOYERS, PALIERS };
+    module.exports = { distanceKm, calculerTarif, choisirTarifs, TARIFS_2026, TARIFS_2027, BASCULE_UTC };
 }
 
 // ---------------------------------------------------------------------------
@@ -97,7 +153,9 @@ if (typeof document !== "undefined") {
     let requeteBan = null;
 
     document.getElementById("version").textContent = `v${VERSION} · mise à jour le ${DATE}`;
-    remplirGrille();
+
+    const tarifsActuels = choisirTarifs(dateEffective());
+    remplirGrille(tarifsActuels);
 
     input.addEventListener("input", () => {
         clearTimeout(debounce);
@@ -126,7 +184,6 @@ if (typeof document !== "undefined") {
     input.addEventListener("blur", () => setTimeout(fermerListe, 150));
     input.addEventListener("focus", () => { if (suggestions.length) afficherListe(); });
 
-    // Entrée avant l'arrivée des suggestions : on attend la recherche puis on prend la première
     async function validerSaisie() {
         if (!suggestions.length) {
             const q = input.value.trim();
@@ -137,14 +194,14 @@ if (typeof document !== "undefined") {
         if (suggestions.length) choisir(suggestions[Math.max(actif, 0)]);
     }
 
-    const normaliser = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[-']/g, " ").toLowerCase().trim();
+    const normaliser = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-']/g, " ").toLowerCase().trim();
 
     async function chercherCommunes(q) {
         requeteBan?.abort();
         requeteBan = new AbortController();
         const params = new URLSearchParams({
             q, type: "municipality", autocomplete: "1", limit: "6",
-            lat: "48.8", lon: "6.3", // favorise le Grand Est
+            lat: "48.8", lon: "6.3",
         });
         let communes = [];
         try {
@@ -163,8 +220,6 @@ if (typeof document !== "undefined") {
         } catch (err) {
             if (err.name === "AbortError") return;
         }
-        // Si aucune commune française ne commence par la saisie (ex. « Luxembourg » → Bouy-Luxembourg),
-        // c'est sûrement une localité luxembourgeoise : on la propose en premier
         const lu = { type: "lu", nom: q };
         const correspond = communes.some(c => normaliser(c.nom).startsWith(normaliser(q)));
         suggestions = correspond ? [...communes, lu] : [lu, ...communes];
@@ -213,21 +268,21 @@ if (typeof document !== "undefined") {
         suggestions = [];
         afficherChargement();
         try {
+            const tarifs = choisirTarifs(dateEffective());
             if (s.type === "fr") {
                 input.value = `${s.nom} (${s.cp})`;
-                // Coordonnées OpenStreetMap pour garder les mêmes tarifs qu'avant, BAN en secours
                 let lat = s.lat, lon = s.lon;
                 try {
                     const osm = await nominatim({ city: s.nom, postalcode: s.cp, country: "France" });
                     if (osm) { lat = +osm.lat; lon = +osm.lon; }
                 } catch { /* coordonnées BAN */ }
-                afficherResultat(`${s.nom} (${s.cp})`, calculerTarif(lat, lon));
+                afficherResultat(`${s.nom} (${s.cp})`, calculerTarif(lat, lon, false, tarifs));
             } else {
                 const osm = await nominatim({ q: s.nom, countrycodes: "lu", featureType: "settlement" });
                 if (!osm) return afficherErreur(`Aucune localité « ${s.nom} » trouvée au Luxembourg.`);
                 const estVille = osm.addresstype === "city" && /^(luxembourg|lëtzebuerg|luxemburg)$/i.test(osm.name);
                 input.value = `${osm.name} (Luxembourg)`;
-                afficherResultat(`${osm.name} (Luxembourg)`, calculerTarif(+osm.lat, +osm.lon, estVille));
+                afficherResultat(`${osm.name} (Luxembourg)`, calculerTarif(+osm.lat, +osm.lon, estVille, tarifs));
             }
         } catch {
             afficherErreur("Service de localisation indisponible, réessayez dans un instant.");
@@ -246,29 +301,31 @@ if (typeof document !== "undefined") {
         resultat.textContent = message;
     }
 
-    function afficherResultat(lieu, { prix, dFlavigny, dHablainville }) {
+    function afficherResultat(lieu, { prix, dDepart, dHablainville, foyer }) {
         const km = d => d.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
         resultat.hidden = false;
         resultat.className = "resultat";
         resultat.innerHTML = `
             <p class="lieu"></p>
             <p class="prix">${prix}&nbsp;€</p>
-            <p class="distances">${km(dFlavigny)} km de ${FOYERS.flavigny.nom} · ${km(dHablainville)} km d'${FOYERS.hablainville.nom}</p>`;
+            <p class="distances">${km(dDepart)} km de ${foyer.nom} · ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>`;
         resultat.querySelector(".lieu").textContent = lieu;
     }
 
-    function remplirGrille() {
+    function remplirGrille(tarifs) {
         const tbody = document.querySelector("#grille tbody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
         let min = 0;
-        for (const p of PALIERS) {
+        for (const p of tarifs.paliers) {
             const tr = document.createElement("tr");
-            const cond = p.maxHablainville ? ` et ≤ ${p.maxHablainville} km d'Hablainville` : "";
-            tr.innerHTML = `<td>${min}–${p.maxFlavigny} km de Flavigny${cond}</td><td>${p.prix} €</td>`;
+            const cond = p.maxHablainville ? ` et \u2264 ${p.maxHablainville} km d'Hablainville` : "";
+            tr.innerHTML = `<td>${min}\u2013${p.max} km de ${tarifs.foyer.nom}${cond}</td><td>${p.prix} \u20ac</td>`;
             tbody.appendChild(tr);
-            min = p.maxFlavigny;
+            min = p.max;
         }
         tbody.insertAdjacentHTML("beforeend",
-            `<tr><td>Luxembourg (ville)</td><td>${LUXEMBOURG_PRICE} €</td></tr>
-             <tr><td>Au-delà</td><td>${OUT_PRICE} €</td></tr>`);
+            `<tr><td>Luxembourg (ville)</td><td>${tarifs.luxPrice} \u20ac</td></tr>
+             <tr><td>Au-delà</td><td>${tarifs.outPrice} \u20ac</td></tr>`);
     }
 }
