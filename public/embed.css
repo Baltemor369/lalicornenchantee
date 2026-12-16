@@ -95,12 +95,3 @@ input:focus {
 .resultat.chargement { color: var(--texte-doux); font-size: 14px; }
 .resultat.erreur { color: var(--erreur); font-size: 14px; }
 
-.voir-grille {
-    display: block;
-    margin-top: 10px;
-    text-align: center;
-    font-size: 12px;
-    color: var(--texte-doux);
-    text-decoration: none;
-}
-.voir-grille:hover { color: var(--accent); text-decoration: underline; }
