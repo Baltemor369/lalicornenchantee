@@ -152,7 +152,7 @@ if (typeof document !== "undefined") {
     let debounce = null;
     let requeteBan = null;
 
-    document.getElementById("version").textContent = `v${VERSION} · mise à jour le ${DATE}`;
+    const vEl = document.getElementById("version"); if (vEl) vEl.textContent = `v${VERSION} · mise à jour le ${DATE}`;
 
     const tarifsActuels = choisirTarifs(dateEffective());
     remplirGrille(tarifsActuels);

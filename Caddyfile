@@ -7,24 +7,29 @@
 	root * /srv
 	encode gzip
 
+	# Matcher exclusifs
+	@embed    path /embed.html
+	@notembed not path /embed.html
+
 	# embed.html : frame-ancestors autorisé pour equiselle54.fr
-	@embed path /embed.html
+	# Pas de X-Frame-Options sur embed.html (-X-Frame-Options supprime l'en-tête)
 	header @embed {
-		Content-Security-Policy "default-src 'self'; connect-src https://api-adresse.data.gouv.fr https://nominatim.openstreetmap.org; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors https://equiselle54.fr https://www.equiselle54.fr"
+		Content-Security-Policy "default-src 'self'; connect-src https://api-adresse.data.gouv.fr https://nominatim.openstreetmap.org; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors https://equiselle54.fr https://www.equiselle54.fr"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		-X-Frame-Options
 	}
 
 	# Toutes les autres pages : frame-ancestors 'none'
-	header {
+	header @notembed {
 		Content-Security-Policy "default-src 'self'; connect-src https://api-adresse.data.gouv.fr https://nominatim.openstreetmap.org; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
 	}
 
 	header /bg.png Cache-Control "public, max-age=604800"
-	@pages path / /index.html /app.js /style.css /embed.html
+	@pages path / /index.html /app.js /style.css /embed.html /embed.css
 	header @pages Cache-Control "no-cache"
 
 	file_server
