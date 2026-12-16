@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Equiselle · Tarif</title>
+    <meta name="color-scheme" content="only light">
+    <meta name="darkreader-lock">
+    <link rel="stylesheet" href="embed.css">
+</head>
+<body>
+    <div class="recherche">
+        <label for="ville" class="recherche-label">Ta commune</label>
+        <input id="ville" type="text" placeholder="Ex. : Metz, Lunéville, Nancy…"
+               autocomplete="off" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+        <ul id="suggestions" role="listbox" hidden></ul>
+    </div>
+
+    <div id="resultat" class="resultat" aria-live="polite" hidden></div>
+
+    <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+	admin off
+	auto_https off
+}
+
+:8501 {
+	root * /srv
+	encode gzip
+
+	@embed    path /embed.html
+	@notembed not path /embed.html
+
+	# TEST UNIQUEMENT : frame-ancestors étendu avec toutes origines de la démo (IP + localhost)
+	# Ce fichier NE DOIT PAS être déployé en prod
+	header @embed {
+		Content-Security-Policy "default-src 'self'; connect-src https://api-adresse.data.gouv.fr https://nominatim.openstreetmap.org; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors https://equiselle54.fr https://www.equiselle54.fr http://192.168.1.24:8744 http://127.0.0.1:8744"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-X-Frame-Options
+	}
+
+	header @notembed {
+		Content-Security-Policy "default-src 'self'; connect-src https://api-adresse.data.gouv.fr https://nominatim.openstreetmap.org; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+
+	header /bg.png Cache-Control "public, max-age=604800"
+	@pages path / /index.html /app.js /style.css /embed.html /embed.css
+	header @pages Cache-Control "no-cache"
+
+	file_server
+}
