@@ -30,7 +30,7 @@ test("1 seconde avant bascule → TARIFS_2026", () => {
     const d = new Date(BASCULE_UTC - 1000);
     assertEqual(choisirTarifs(d), TARIFS_2026, "jeu de tarifs");
 });
-test("À la bascule exacte (2026-12-31T23:00:00Z) → TARIFS_2027", () => {
+test("À la bascule exacte (2026-12-15T23:00:00Z) → TARIFS_2027", () => {
     const d = new Date(BASCULE_UTC);
     assertEqual(choisirTarifs(d), TARIFS_2027, "jeu de tarifs");
 });
@@ -38,8 +38,13 @@ test("1 seconde après bascule → TARIFS_2027", () => {
     const d = new Date(BASCULE_UTC + 1000);
     assertEqual(choisirTarifs(d), TARIFS_2027, "jeu de tarifs");
 });
-test("BASCULE_UTC = Date.UTC(2026,11,31,23,0,0)", () => {
-    const expected = Date.UTC(2026, 11, 31, 23, 0, 0);
+test("choisirTarifs(new Date()) === TARIFS_2027 (bascule déjà passée)", () => {
+    const now = new Date();
+    const result = choisirTarifs(now);
+    if (result !== TARIFS_2027) throw new Error("choisirTarifs(now) devrait retourner TARIFS_2027 — bascule passée le 16/12/2026");
+});
+test("BASCULE_UTC = Date.UTC(2026,11,15,23,0,0)", () => {
+    const expected = Date.UTC(2026, 11, 15, 23, 0, 0);
     assertEqual(BASCULE_UTC, expected, "bascule UTC");
 });
 
@@ -84,8 +89,8 @@ const VILLES = [
     ["Dijon",        47.3215806, 5.0414701,  false, 100, 110],  // >170 km → hors zone
 ];
 
-console.log("\n=== 3a. Prix 2026 (date = 2026-12-31T22:59:59Z, soit 1s avant bascule) ===\n");
-const date2026 = new Date("2026-12-31T22:59:59Z");
+console.log("\n=== 3a. Prix 2026 (date = 2026-12-15T22:59:59Z, soit 1s avant bascule) ===\n");
+const date2026 = new Date("2026-12-15T22:59:59Z");
 const tarifs2026 = choisirTarifs(date2026);
 test("choisirTarifs retourne TARIFS_2026", () => assertEqual(tarifs2026, TARIFS_2026, "jeu 2026"));
 for (const [nom, lat, lon, estLux, prix2026] of VILLES) {
@@ -96,8 +101,8 @@ for (const [nom, lat, lon, estLux, prix2026] of VILLES) {
     });
 }
 
-console.log("\n=== 3b. Prix 2027 (date = 2026-12-31T23:00:00Z, soit à la bascule exacte) ===\n");
-const date2027 = new Date("2026-12-31T23:00:00Z");
+console.log("\n=== 3b. Prix 2027 (date = 2026-12-15T23:00:00Z, soit à la bascule exacte) ===\n");
+const date2027 = new Date("2026-12-15T23:00:00Z");
 const tarifs2027 = choisirTarifs(date2027);
 test("choisirTarifs retourne TARIFS_2027", () => assertEqual(tarifs2027, TARIFS_2027, "jeu 2027"));
 for (const [nom, lat, lon, estLux, _prix2026, prix2027] of VILLES) {

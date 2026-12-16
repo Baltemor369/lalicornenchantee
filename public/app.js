@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION = "3.2.0";
+const VERSION = "3.2.1";
 const DATE = "16/12/2026";
 
 // ---------------------------------------------------------------------------
@@ -37,8 +37,8 @@ const TARIFS_2027 = {
 
 const FOYER_HABLAINVILLE = { nom: "Hablainville", lat: 48.5180357, lon: 6.7284065 };
 
-// Bascule au 01/01/2027 00:00 heure de Paris = 2026-12-31T23:00:00Z
-const BASCULE_UTC = Date.UTC(2026, 11, 31, 23, 0, 0);
+// Bascule avancée au 16/12/2026 00:00 heure de Paris = 2026-12-15T23:00:00Z (demande Mylène 16/12)
+const BASCULE_UTC = Date.UTC(2026, 11, 15, 23, 0, 0);
 
 /**
  * Renvoie le jeu de tarifs (2026 ou 2027) selon la date fournie.
