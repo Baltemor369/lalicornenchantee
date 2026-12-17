@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION = "3.2.1";
+const VERSION = "3.2.2";
 const DATE = "16/12/2026";
 
 // ---------------------------------------------------------------------------
@@ -308,7 +308,7 @@ if (typeof document !== "undefined") {
         resultat.innerHTML = `
             <p class="lieu"></p>
             <p class="prix">${prix}&nbsp;€</p>
-            <p class="distances">${km(dDepart)} km de ${foyer.nom} · ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>`;
+            ${document.body.dataset.mode !== "embed" ? `<p class="distances">${km(dDepart)} km de ${foyer.nom} · ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>` : ""}`;
         resultat.querySelector(".lieu").textContent = lieu;
     }
 
