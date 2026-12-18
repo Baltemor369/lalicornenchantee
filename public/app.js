@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION = "3.2.3";
+const VERSION = "3.2.4";
 const DATE = "18/12/2026";
 
 // ---------------------------------------------------------------------------
@@ -305,7 +305,7 @@ if (typeof document !== "undefined") {
         resultat.className = "resultat";
         const prixHTML = prix !== null
             ? `<p class="prix">${prix}&nbsp;€</p>`
-            : `<p class="prix nous-consulter">Nous consulter</p>`;
+            : `<p class="prix nous-consulter">Hors zone - nous consulter</p>`;
         const distHTML = document.body.dataset.mode !== "embed" && prix !== null
             ? `<p class="distances">${km(dDepart)} km de ${foyer.nom} · ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>`
             : "";
@@ -327,6 +327,6 @@ if (typeof document !== "undefined") {
         }
         tbody.insertAdjacentHTML("beforeend",
             `<tr><td>Luxembourg (ville)</td><td>${tarifs.luxPrice} \u20ac</td></tr>
-             <tr><td>Au-del\u00e0</td><td>Nous consulter</td></tr>`);
+             <tr><td>Au-del\u00e0</td><td>Hors zone - nous consulter</td></tr>`);
     }
 }
