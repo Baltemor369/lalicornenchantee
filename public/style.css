@@ -216,3 +216,7 @@ footer {
     h1 { font-size: 24px; }
     .resultat .prix { font-size: 44px; }
 }
+
+.resultat .nous-consulter {
+    font-size: 36px;
+}

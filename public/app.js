@@ -1,7 +1,7 @@
 "use strict";
 
-const VERSION = "3.2.2";
-const DATE = "16/12/2026";
+const VERSION = "3.2.3";
+const DATE = "18/12/2026";
 
 // ---------------------------------------------------------------------------
 // Jeux de tarifs 2026 et 2027
@@ -17,7 +17,6 @@ const TARIFS_2026 = {
         { max: 145, maxHablainville: 100,  prix: 90 },
         { max: 170, maxHablainville: 100,  prix: 95 },
     ],
-    outPrice: 100,
     luxPrice: 90,
 };
 
@@ -31,7 +30,6 @@ const TARIFS_2027 = {
         { max: 145, maxHablainville: 100,  prix: 95 },
         { max: 170, maxHablainville: 100,  prix: 100 },
     ],
-    outPrice: 110,
     luxPrice: 100,
 };
 
@@ -120,7 +118,7 @@ function calculerTarif(lat, lon, estLuxembourgVille = false, tarifs = null) {
     if (!tarifs) tarifs = choisirTarifs(dateEffective());
     const dDepart = distanceKm(lat, lon, tarifs.foyer.lat, tarifs.foyer.lon);
     const dHablainville = distanceKm(lat, lon, FOYER_HABLAINVILLE.lat, FOYER_HABLAINVILLE.lon);
-    let prix = tarifs.outPrice;
+    let prix = null;
     if (estLuxembourgVille) {
         prix = tarifs.luxPrice;
     } else {
@@ -305,10 +303,13 @@ if (typeof document !== "undefined") {
         const km = d => d.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
         resultat.hidden = false;
         resultat.className = "resultat";
-        resultat.innerHTML = `
-            <p class="lieu"></p>
-            <p class="prix">${prix}&nbsp;€</p>
-            ${document.body.dataset.mode !== "embed" ? `<p class="distances">${km(dDepart)} km de ${foyer.nom} · ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>` : ""}`;
+        const prixHTML = prix !== null
+            ? `<p class="prix">${prix}&nbsp;€</p>`
+            : `<p class="prix nous-consulter">Nous consulter</p>`;
+        const distHTML = document.body.dataset.mode !== "embed" && prix !== null
+            ? `<p class="distances">${km(dDepart)} km de ${foyer.nom} · ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>`
+            : "";
+        resultat.innerHTML = `<p class="lieu"></p>${prixHTML}${distHTML}`;
         resultat.querySelector(".lieu").textContent = lieu;
     }
 
@@ -326,6 +327,6 @@ if (typeof document !== "undefined") {
         }
         tbody.insertAdjacentHTML("beforeend",
             `<tr><td>Luxembourg (ville)</td><td>${tarifs.luxPrice} \u20ac</td></tr>
-             <tr><td>Au-delà</td><td>${tarifs.outPrice} \u20ac</td></tr>`);
+             <tr><td>Au-del\u00e0</td><td>Nous consulter</td></tr>`);
     }
 }
