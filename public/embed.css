@@ -95,3 +95,7 @@ input:focus {
 .resultat.chargement { color: var(--texte-doux); font-size: 14px; }
 .resultat.erreur { color: var(--erreur); font-size: 14px; }
 
+
+.resultat .nous-consulter {
+    font-size: 36px;
+}

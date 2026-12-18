@@ -85,8 +85,8 @@ const VILLES = [
     ["Épinal",       48.1747684, 6.4503643,  false,  85,  95],  // 107.6 km Fla → Z4=85 ; 110.2 km Avi → Z5=95
     ["Strasbourg",   48.584614,  7.7507127,  false,  90, 100],  // 142.7 km Fla → Z5=90 ; 158.6 km Avi → Z6=100
     ["Luxembourg",   49.6116,    6.1319,     true,   90, 100],  // ville → luxPrice
-    ["Reims",        49.2577886, 4.031926,   false, 100, 110],  // dHab>100 → hors zone
-    ["Dijon",        47.3215806, 5.0414701,  false, 100, 110],  // >170 km → hors zone
+    ["Reims",        49.2577886, 4.031926,   false, null, null],  // dHab>100 → hors secteur
+    ["Dijon",        47.3215806, 5.0414701,  false, null, null],  // >170 km → hors secteur
 ];
 
 console.log("\n=== 3a. Prix 2026 (date = 2026-12-15T22:59:59Z, soit 1s avant bascule) ===\n");
@@ -120,12 +120,11 @@ console.log("\n=== 4. Cohérence TARIFS_2026 avec v3.0.0 ===\n");
 test("foyer = Flavigny", () => {
     if (TARIFS_2026.foyer.nom !== "Flavigny") throw new Error(TARIFS_2026.foyer.nom);
 });
-test("TARIFS_2026 : Z1=70, Z2=75, Z3=80, Z4=85, Z5=90, Z6=95, out=100, lux=90", () => {
+test("TARIFS_2026 : Z1=70, Z2=75, Z3=80, Z4=85, Z5=90, Z6=95, lux=90 (sans outPrice)", () => {
     const p = TARIFS_2026.paliers;
     assertEqual(p[0].prix, 70, "Z1"); assertEqual(p[1].prix, 75, "Z2");
     assertEqual(p[2].prix, 80, "Z3"); assertEqual(p[3].prix, 85, "Z4");
     assertEqual(p[4].prix, 90, "Z5"); assertEqual(p[5].prix, 95, "Z6");
-    assertEqual(TARIFS_2026.outPrice, 100, "hors zone");
     assertEqual(TARIFS_2026.luxPrice, 90, "luxembourg");
 });
 test("TARIFS_2026 : bornes km identiques v3.0.0 (25,50,75,108,145,170)", () => {
@@ -142,13 +141,55 @@ console.log("\n=== 5. Flavigny uniquement dans TARIFS_2026 ===\n");
 test("TARIFS_2027.foyer.nom = Avillers-Sainte-Croix (pas Flavigny)", () => {
     if (TARIFS_2027.foyer.nom !== "Avillers-Sainte-Croix") throw new Error(TARIFS_2027.foyer.nom);
 });
-test("TARIFS_2027 : Z1=80, Z2=80, Z3=85, Z4=90, Z5=95, Z6=100, out=110, lux=100", () => {
+test("TARIFS_2027 : Z1=80, Z2=80, Z3=85, Z4=90, Z5=95, Z6=100, lux=100 (sans outPrice)", () => {
     const p = TARIFS_2027.paliers;
     assertEqual(p[0].prix, 80, "Z1"); assertEqual(p[1].prix, 80, "Z2");
     assertEqual(p[2].prix, 85, "Z3"); assertEqual(p[3].prix, 90, "Z4");
     assertEqual(p[4].prix, 95, "Z5"); assertEqual(p[5].prix, 100, "Z6");
-    assertEqual(TARIFS_2027.outPrice, 110, "hors zone");
     assertEqual(TARIFS_2027.luxPrice, 100, "luxembourg");
+});
+
+// ---------------------------------------------------------------------------
+// 6. Tests hors-secteur et cas limites
+// ---------------------------------------------------------------------------
+console.log("\n=== 6. Hors-secteur et cas limites ===\n");
+
+test("Bordeaux (hors secteur) → prix null", () => {
+    // Bordeaux est à ~700 km d'Avillers
+    const r = calculerTarif(44.8378, -0.5792, false, TARIFS_2027);
+    assertEqual(r.prix, null, "Bordeaux prix");
+});
+test("Bordeaux 2026 → prix null", () => {
+    const r = calculerTarif(44.8378, -0.5792, false, TARIFS_2026);
+    assertEqual(r.prix, null, "Bordeaux 2026 prix");
+});
+test("Point juste au-delà de 170 km d'Avillers → null", () => {
+    // Compiègne ~175 km d'Avillers
+    const r = calculerTarif(49.4181, 2.8266, false, TARIFS_2027);
+    if (r.prix !== null) throw new Error("Attendu null, obtenu " + r.prix + " (dist=" + r.dDepart.toFixed(1) + " km)");
+});
+test("Point ≤170 km d'Avillers mais >100 km d'Hablainville → null (Z4-Z6 bloquées par cond. Hablainville)", () => {
+    // Reims : 124 km Avillers, 214 km Hablainville → hors secteur (dHab > 100)
+    const r = calculerTarif(49.2577886, 4.031926, false, TARIFS_2027);
+    if (r.prix !== null) throw new Error("Attendu null, obtenu " + r.prix);
+});
+test("Metz → 80 € (inchangé)", () => {
+    const r = calculerTarif(49.1196964, 6.1763552, false, TARIFS_2027);
+    assertEqual(r.prix, 80, "Metz");
+});
+test("Nancy → 85 € (inchangé)", () => {
+    const r = calculerTarif(48.6937223, 6.1834097, false, TARIFS_2027);
+    assertEqual(r.prix, 85, "Nancy");
+});
+test("Luxembourg-ville → 100 € (inchangé)", () => {
+    const r = calculerTarif(49.6116, 6.1319, true, TARIFS_2027);
+    assertEqual(r.prix, 100, "Luxembourg-ville");
+});
+test("TARIFS_2026 sans outPrice", () => {
+    if (TARIFS_2026.outPrice !== undefined) throw new Error("outPrice devrait être absent de TARIFS_2026");
+});
+test("TARIFS_2027 sans outPrice", () => {
+    if (TARIFS_2027.outPrice !== undefined) throw new Error("outPrice devrait être absent de TARIFS_2027");
 });
 
 // ---------------------------------------------------------------------------
