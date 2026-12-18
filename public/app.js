@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION = "3.2.3";
+const VERSION = "3.2.4";
 const DATE = "18/12/2026";
 
 // ---------------------------------------------------------------------------
@@ -17,6 +17,7 @@ const TARIFS_2026 = {
         { max: 145, maxHablainville: 100,  prix: 90 },
         { max: 170, maxHablainville: 100,  prix: 95 },
     ],
+    outPrice: 100,
     luxPrice: 90,
 };
 
@@ -30,6 +31,7 @@ const TARIFS_2027 = {
         { max: 145, maxHablainville: 100,  prix: 95 },
         { max: 170, maxHablainville: 100,  prix: 100 },
     ],
+    outPrice: 110,
     luxPrice: 100,
 };
 
@@ -118,15 +120,16 @@ function calculerTarif(lat, lon, estLuxembourgVille = false, tarifs = null) {
     if (!tarifs) tarifs = choisirTarifs(dateEffective());
     const dDepart = distanceKm(lat, lon, tarifs.foyer.lat, tarifs.foyer.lon);
     const dHablainville = distanceKm(lat, lon, FOYER_HABLAINVILLE.lat, FOYER_HABLAINVILLE.lon);
-    let prix = null;
+    let prix = null; // null = hors secteur si pas de palier et pas Luxembourg-ville
+    let horsSecteur = false;
     if (estLuxembourgVille) {
         prix = tarifs.luxPrice;
     } else {
         const palier = tarifs.paliers.find(p =>
             dDepart <= p.max && (p.maxHablainville === null || dHablainville <= p.maxHablainville));
-        if (palier) prix = palier.prix;
+        if (palier) { prix = palier.prix; } else { horsSecteur = true; }
     }
-    return { prix, dDepart, dHablainville, foyer: tarifs.foyer };
+    return { prix, horsSecteur, outPrice: tarifs.outPrice, dDepart, dHablainville, foyer: tarifs.foyer };
 }
 
 if (typeof module !== "undefined") {
@@ -299,15 +302,20 @@ if (typeof document !== "undefined") {
         resultat.textContent = message;
     }
 
-    function afficherResultat(lieu, { prix, dDepart, dHablainville, foyer }) {
+    function afficherResultat(lieu, { prix, horsSecteur, outPrice, dDepart, dHablainville, foyer }) {
         const km = d => d.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
         resultat.hidden = false;
         resultat.className = "resultat";
-        const prixHTML = prix !== null
-            ? `<p class="prix">${prix}&nbsp;€</p>`
-            : `<p class="prix nous-consulter">Nous consulter</p>`;
-        const distHTML = document.body.dataset.mode !== "embed" && prix !== null
-            ? `<p class="distances">${km(dDepart)} km de ${foyer.nom} · ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>`
+        let prixHTML;
+        if (!horsSecteur) {
+            prixHTML = `<p class="prix">${prix}&nbsp;\u20ac</p>`;
+        } else if (document.body.dataset.mode === "embed") {
+            prixHTML = `<p class="prix nous-consulter">Nous consulter</p>`;
+        } else {
+            prixHTML = `<p class="prix nous-consulter">Hors secteur - ${outPrice}\u20ac</p>`;
+        }
+        const distHTML = document.body.dataset.mode !== "embed" && !horsSecteur
+            ? `<p class="distances">${km(dDepart)} km de ${foyer.nom} \xb7 ${km(dHablainville)} km d'${FOYER_HABLAINVILLE.nom}</p>`
             : "";
         resultat.innerHTML = `<p class="lieu"></p>${prixHTML}${distHTML}`;
         resultat.querySelector(".lieu").textContent = lieu;
@@ -327,6 +335,6 @@ if (typeof document !== "undefined") {
         }
         tbody.insertAdjacentHTML("beforeend",
             `<tr><td>Luxembourg (ville)</td><td>${tarifs.luxPrice} \u20ac</td></tr>
-             <tr><td>Au-del\u00e0</td><td>Nous consulter</td></tr>`);
+             <tr><td>Au-del\u00e0</td><td>${tarifs.outPrice} \u20ac</td></tr>`);
     }
 }
